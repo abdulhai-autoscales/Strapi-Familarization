@@ -1,61 +1,115 @@
-# 🚀 Getting started with Strapi
+# Strapi Familiarization Lab
 
-Strapi comes with a full featured [Command Line Interface](https://docs.strapi.io/dev-docs/cli) (CLI) which lets you scaffold and manage your project in seconds.
+A hands-on Strapi 5 exploration project built during onboarding at AutoScale Ventures. This project demonstrates content modeling, REST API generation, role-based permissions, and lifecycle hooks.
 
-### `develop`
+## Tech Stack
 
-Start your Strapi application with autoReload enabled. [Learn more](https://docs.strapi.io/dev-docs/cli#strapi-develop)
+- **Strapi** 5.38.0 (Community Edition)
+- **Node.js** v22.22.1
+- **Database** SQLite (better-sqlite3) for local development
+- **Package Manager** npm
 
-```
+## Prerequisites
+
+- [Node.js](https://nodejs.org/) v18–v22 (Strapi 5 does not support Node v24+)
+- [nvm](https://github.com/coreybutler/nvm-windows) recommended for managing Node versions
+- Git
+
+## Local Setup
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/abdulhai-autoscales/Strapi-Familarization.git
+cd Strapi-Familarization
+
+# 2. Switch to a compatible Node version (if needed)
+nvm use 22
+
+# 3. Install dependencies
+npm install
+
+# 4. Start the development server
 npm run develop
-# or
-yarn develop
 ```
 
-### `start`
+The admin panel will be available at `http://localhost:1337/admin`. On first run, you'll be prompted to create an admin account.
 
-Start your Strapi application with autoReload disabled. [Learn more](https://docs.strapi.io/dev-docs/cli#strapi-start)
-
-```
-npm run start
-# or
-yarn start
-```
-
-### `build`
-
-Build your admin panel. [Learn more](https://docs.strapi.io/dev-docs/cli#strapi-build)
+## Project Structure
 
 ```
-npm run build
-# or
-yarn build
+src/
+  api/
+    article/
+      content-types/
+        article/
+          schema.json        # Article field definitions
+          lifecycles.ts      # Auto-calculate readingTime hook
+      controllers/
+        article.ts           # Request handlers (default)
+      services/
+        article.ts           # Business logic (default)
+      routes/
+        article.ts           # URL routing (default)
+config/
+  database.ts                # SQLite configuration
+  middlewares.ts              # Security, CORS, session, logger
+  server.ts                  # Host and port settings
 ```
 
-## ⚙️ Deployment
+## Content Model: Article
 
-Strapi gives you many possible deployment options for your project including [Strapi Cloud](https://cloud.strapi.io). Browse the [deployment section of the documentation](https://docs.strapi.io/dev-docs/deployment) to find the best solution for your use case.
+The Article collection type has the following fields:
 
+| Field | Type | Description |
+|-------|------|-------------|
+| `title` | String | Article title |
+| `body` | Rich Text | Article content |
+| `UID` | UID (from title) | URL-friendly slug |
+| `publishedDate` | Date | Publication date |
+| `author` | String | Author name |
+| `readingTime` | String | Auto-calculated by lifecycle hook |
+
+## API Endpoints
+
+After enabling public access for `find` and `findOne`:
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/articles` | List all articles (paginated) |
+| `GET` | `/api/articles/:documentId` | Get a single article |
+
+Filtering example:
 ```
-yarn strapi deploy
+GET /api/articles?filters[author][$eq]=Abdul Hai&sort=publishedDate:desc
 ```
 
-## 📚 Learn more
+## Lifecycle Hook
 
-- [Resource center](https://strapi.io/resource-center) - Strapi resource center.
-- [Strapi documentation](https://docs.strapi.io) - Official Strapi documentation.
-- [Strapi tutorials](https://strapi.io/tutorials) - List of tutorials made by the core team and the community.
-- [Strapi blog](https://strapi.io/blog) - Official Strapi blog containing articles made by the Strapi team and the community.
-- [Changelog](https://strapi.io/changelog) - Find out about the Strapi product updates, new features and general improvements.
+The `readingTime` field is auto-calculated before every create and update:
 
-Feel free to check out the [Strapi GitHub repository](https://github.com/strapi/strapi). Your feedback and contributions are welcome!
+```ts
+// src/api/article/content-types/article/lifecycles.ts
+beforeCreate(event) {
+  const { data } = event.params;
+  if (data.body) {
+    const wordCount = data.body.trim().split(/\s+/).length;
+    const minutes = Math.max(1, Math.ceil(wordCount / 200));
+    data.readingTime = `${minutes} min read`;
+  }
+}
+```
 
-## ✨ Community
+## Permissions
 
-- [Discord](https://discord.strapi.io) - Come chat with the Strapi community including the core team.
-- [Forum](https://forum.strapi.io/) - Place to discuss, ask questions and find answers, show your Strapi project and get feedback or just talk with other Community members.
-- [Awesome Strapi](https://github.com/strapi/awesome-strapi) - A curated list of awesome things related to Strapi.
+Configured via Settings > Users & Permissions > Roles:
 
----
+- **Public**: `find` and `findOne` enabled (read-only access)
+- **Authenticated**: Full CRUD (requires JWT or API token)
 
-<sub>🤫 Psst! [Strapi is hiring](https://strapi.io/careers).</sub>
+## Available Scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm run develop` | Start with auto-reload (development) |
+| `npm run start` | Start without auto-reload (production) |
+| `npm run build` | Build the admin panel |
